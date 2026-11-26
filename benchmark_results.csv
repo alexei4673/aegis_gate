@@ -1,0 +1,11 @@
+test_type,text_length,manual_python_ms,library_c_ms,speedup
+Aho-Corasick Search,28,0.013,0.0014,9.59
+Aho-Corasick Search,92,0.0177,0.0017,10.27
+Aho-Corasick Search,288,0.0782,0.006,13.14
+Semantic Matching,49,0.0575,34.243,595.72
+Semantic Matching,39,0.0146,29.6218,2025.01
+Semantic Matching,62,0.0427,30.9528,725.67
+Levenshtein DP,5x5,0.0333,-,-
+Levenshtein DP,6x7,0.0514,-,-
+Levenshtein DP,28x28,0.7946,-,-
+Levenshtein DP,58x58,3.056,-,-

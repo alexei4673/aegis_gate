@@ -1,11 +1,20 @@
-test_type,text_length,manual_python_ms,library_c_ms,speedup
-Aho-Corasick Search,28,0.013,0.0014,9.59
-Aho-Corasick Search,92,0.0177,0.0017,10.27
-Aho-Corasick Search,288,0.0782,0.006,13.14
-Semantic Matching,49,0.0575,34.243,595.72
-Semantic Matching,39,0.0146,29.6218,2025.01
-Semantic Matching,62,0.0427,30.9528,725.67
-Levenshtein DP,5x5,0.0333,-,-
-Levenshtein DP,6x7,0.0514,-,-
-Levenshtein DP,28x28,0.7946,-,-
-Levenshtein DP,58x58,3.056,-,-
+experiment,param_label,manual_python_ms,reference_ms,ratio
+Aho-Corasick T(N),N=100,0.0477,0.0042,11.37
+Aho-Corasick T(N),N=1000,0.4157,0.0276,15.07
+Aho-Corasick T(N),N=5000,2.7292,0.1809,15.09
+Aho-Corasick T(N),N=10000,5.6307,0.3276,17.19
+Aho-Corasick T(N),N=25000,11.6145,1.0474,11.09
+Aho-Corasick T(N),N=50000,26.4835,1.6277,16.27
+Aho-Corasick T(M),M=10,1.9227,0.414,-
+Aho-Corasick T(M),M=50,2.4783,2.827,-
+Aho-Corasick T(M),M=100,2.8742,8.243,-
+Aho-Corasick T(M),M=500,3.4548,33.647,-
+Aho-Corasick T(M),M=1000,3.4369,324.638,-
+TF-IDF vs MiniLM,len=49,0.0524,45.7978,874.1
+TF-IDF vs MiniLM,len=39,0.0216,43.4372,2014.34
+TF-IDF vs MiniLM,len=50,0.047,102.6699,2184.65
+Levenshtein O(N*M),5x5,0.0356,25,-
+Levenshtein O(N*M),15x15,0.2358,225,-
+Levenshtein O(N*M),30x30,0.8715,900,-
+Levenshtein O(N*M),60x60,3.4825,3600,-
+Levenshtein O(N*M),120x120,15.7708,14400,-

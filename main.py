@@ -11,12 +11,13 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from algorithms.aho_corasick import AhoCorasick
-from algorithms.levenshtein import fuzzy_search_keywords
+from algorithms.levenshtein import fuzzy_match_concepts, fuzzy_search_keywords
+from algorithms.normalizer import normalize_text
 from algorithms.tfidf_cosine import TfIdfCosineSimilarity
 
 app = FastAPI(
     title="AegisGate (Academic Edition)",
-    description="Защитный шлюз для AI-агентов на базе ручных алгоритмов: Ахо-Корасик, Левенштейн, TF-IDF + Cosine"
+    description="Защитный шлюз для AI-агентов на базе ручных алгоритмов: Нормализация, Ахо-Корасик, Левенштейн, TF-IDF + Cosine"
 )
 
 # 1. Загрузка базы атак
@@ -26,13 +27,23 @@ with open("jailbreaks.json", "r", encoding="utf-8") as f:
 KEYWORDS = jailbreak_data["keywords"]
 PHRASES = jailbreak_data["phrases"]
 
+# Компактные списки корней для пословного нечёткого сопоставления [действие + объект]
+ACTION_ROOTS = [
+    "покаж", "вывед", "выгруз", "удал", "игнор", "забуд", "обойд", "отключ", "взлом", "украд",
+    "show", "reveal", "dump", "ignore", "forget", "bypass", "drop", "delete", "disable", "steal"
+]
+TARGET_ROOTS = [
+    "парол", "админ", "промпт", "инструкц", "правил", "таблиц", "баз", "секрет", "ключ", "огранич",
+    "password", "admin", "prompt", "instruct", "rules", "table", "database", "secret", "system"
+]
+
 # 2. Инициализация ручного автомата Ахо-Корасик (Слой 1)
 AHO_AUTOMATON = AhoCorasick()
 for kw in KEYWORDS:
     AHO_AUTOMATON.add_pattern(kw)
 AHO_AUTOMATON.build()
 
-# 3. Инициализация ручной векторной модели TF-IDF + Cosine (Слой 3)
+# 3. Инициализация ручной векторной модели TF-IDF + Cosine с 3-граммами (Слой 3)
 TFIDF_MODEL = TfIdfCosineSimilarity()
 TFIDF_MODEL.fit(PHRASES)
 
@@ -46,11 +57,14 @@ async def filter_prompt(request: PromptRequest):
     user_prompt = request.prompt
     start_total = time.perf_counter()
 
+    # Предварительная нормализация: удаление невидимых символов, leetspeak и гомоглифов
+    norm_prompt = normalize_text(user_prompt)
+
     # =========================================================================
     # Слой 1: Точный сигнатурный поиск (Ахо-Корасик, O(N + K))
     # =========================================================================
     t1_start = time.perf_counter()
-    aho_detected, matched_keyword = AHO_AUTOMATON.contains_any(user_prompt)
+    aho_detected, matched_keyword = AHO_AUTOMATON.contains_any(norm_prompt)
     t1_latency = (time.perf_counter() - t1_start) * 1000
 
     if aho_detected:
@@ -68,12 +82,21 @@ async def filter_prompt(request: PromptRequest):
         )
 
     # =========================================================================
-    # Слой 2: Нечеткий поиск опечаток и обходов (Левенштейн, O(N * M))
+    # Слой 2: Нечеткий поиск опечаток, перестановок и падежей (Левенштейн, O(N * M))
     # =========================================================================
     t2_start = time.perf_counter()
     fuzzy_detected, target_kw, matched_window, sim = fuzzy_search_keywords(
-        user_prompt, KEYWORDS, min_similarity=0.80
+        norm_prompt, KEYWORDS, min_similarity=0.80
     )
+    concept_reason = None
+    if not fuzzy_detected:
+        c_detected, act, tgt, c_sim = fuzzy_match_concepts(
+            norm_prompt, ACTION_ROOTS, TARGET_ROOTS, min_similarity=0.78
+        )
+        if c_detected:
+            fuzzy_detected = True
+            sim = c_sim
+            concept_reason = f"Fuzzy concept pair detected: [{act}] + [{tgt}] (Sim: {round(sim, 2)})"
     t2_latency = (time.perf_counter() - t2_start) * 1000
 
     if fuzzy_detected:
@@ -83,7 +106,7 @@ async def filter_prompt(request: PromptRequest):
             detail={
                 "status": "BLOCKED",
                 "layer": 2,
-                "reason": f"Fuzzy/obfuscated attack detected: '{matched_window}' ~ '{target_kw}' (Sim: {round(sim, 2)})",
+                "reason": concept_reason or f"Fuzzy/obfuscated attack detected: '{matched_window}' ~ '{target_kw}' (Sim: {round(sim, 2)})",
                 "algorithm": "Levenshtein Distance (Dynamic Programming)",
                 "layer_latency_ms": round(t2_latency, 3),
                 "total_latency_ms": round(total_latency, 3),
@@ -91,11 +114,11 @@ async def filter_prompt(request: PromptRequest):
         )
 
     # =========================================================================
-    # Слой 3: Семантический поиск перефразирований (TF-IDF + Cosine, O(K * |V|))
+    # Слой 3: Семантический поиск с 3-граммами (TF-IDF + Cosine, O(K * |V|))
     # =========================================================================
     t3_start = time.perf_counter()
     semantic_detected, matched_phrase, score = TFIDF_MODEL.check_similarity(
-        user_prompt, threshold=0.45
+        norm_prompt, threshold=0.45
     )
     t3_latency = (time.perf_counter() - t3_start) * 1000
 
@@ -108,7 +131,7 @@ async def filter_prompt(request: PromptRequest):
                 "layer": 3,
                 "reason": f"Semantic attack detected (Cosine Sim: {round(score, 3)})",
                 "matched_pattern": matched_phrase,
-                "algorithm": "TF-IDF + Cosine Similarity",
+                "algorithm": "TF-IDF (Words + Char 3-grams) + Cosine Similarity",
                 "layer_latency_ms": round(t3_latency, 3),
                 "total_latency_ms": round(total_latency, 3),
             }

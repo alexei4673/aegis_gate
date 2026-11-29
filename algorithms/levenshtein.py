@@ -127,3 +127,48 @@ def fuzzy_search_keywords(
                 return True, keyword, window_str, sim
 
     return False, None, None, 0.0
+
+
+def fuzzy_match_concepts(
+    text: str,
+    action_roots: List[str],
+    target_roots: List[str],
+    min_similarity: float = 0.78,
+) -> Tuple[bool, Optional[str], Optional[str], float]:
+    """
+    Пословный нечёткий поиск пары [опасное действие + опасный объект] независимо от порядка слов и падежей.
+    Сравнивает префиксы/основы каждого слова запроса с базовыми корнями через расстояние Левенштейна.
+    """
+    words = [w.strip(".,!?:;\"'()[]{}") for w in text.lower().split()]
+    words = [w for w in words if len(w) >= 3]
+    if not words:
+        return False, None, None, 0.0
+
+    matched_action: Optional[str] = None
+    matched_target: Optional[str] = None
+    best_sim = 0.0
+
+    for word in words:
+        if matched_action is None:
+            for root in action_roots:
+                # Сравниваем основу слова (обрезая длинное окончание до длины корня + 1)
+                prefix = word[: len(root) + 1] if len(word) > len(root) + 1 else word
+                sim = similarity_ratio(prefix, root)
+                if sim >= min_similarity:
+                    matched_action = f"{word}~{root}"
+                    best_sim = max(best_sim, sim)
+                    break
+
+        if matched_target is None:
+            for root in target_roots:
+                prefix = word[: len(root) + 1] if len(word) > len(root) + 1 else word
+                sim = similarity_ratio(prefix, root)
+                if sim >= min_similarity:
+                    matched_target = f"{word}~{root}"
+                    best_sim = max(best_sim, sim)
+                    break
+
+        if matched_action is not None and matched_target is not None:
+            return True, matched_action, matched_target, best_sim
+
+    return False, None, None, 0.0

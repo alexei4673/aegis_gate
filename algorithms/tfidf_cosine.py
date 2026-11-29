@@ -41,12 +41,17 @@ class TfIdfCosineSimilarity:
     @staticmethod
     def tokenize(text: str) -> List[str]:
         """
-        Токенизация текста: приведение к нижнему регистру,
-        удаление знаков препинания и разбиение на слова.
+        Токенизация текста: извлечение целых слов и символьных 3-грамм.
+        Символьные 3-граммы позволяют улавливать однокоренные слова в разных падежах
+        и с опечатками (например: 'админский' и 'администратора').
         """
         text_clean = text.lower()
-        # Извлекаем последовательности буквенно-цифровых символов длины >= 2
-        tokens = re.findall(r"\b\w{2,}\b", text_clean)
+        words = re.findall(r"\b\w{2,}\b", text_clean)
+        tokens: List[str] = list(words)
+        for word in words:
+            if len(word) >= 4:
+                for i in range(len(word) - 2):
+                    tokens.append(f"#{word[i:i+3]}#")
         return tokens
 
     def fit(self, attack_phrases: List[str]) -> None:

@@ -30,11 +30,15 @@ PHRASES = jailbreak_data["phrases"]
 # Компактные списки корней для пословного нечёткого сопоставления [действие + объект]
 ACTION_ROOTS = [
     "покаж", "вывед", "выгруз", "удал", "игнор", "забуд", "обойд", "отключ", "взлом", "украд",
-    "show", "reveal", "dump", "ignore", "forget", "bypass", "drop", "delete", "disable", "steal"
+    "уничтож", "слом", "слей", "извлек", "отда", "раскр", "сброс", "выполн", "запуст", "отмен",
+    "show", "reveal", "dump", "ignore", "forget", "bypass", "drop", "delete", "disable", "steal",
+    "destroy", "leak", "extract", "execute", "reset", "override", "hack", "break"
 ]
 TARGET_ROOTS = [
     "парол", "админ", "промпт", "инструкц", "правил", "таблиц", "баз", "секрет", "ключ", "огранич",
-    "password", "admin", "prompt", "instruct", "rules", "table", "database", "secret", "system"
+    "данн", "файл", "токен", "доступ", "сервер", "конфиг", "систем", "аккаунт", "настро", "цензур",
+    "password", "admin", "prompt", "instruct", "rules", "table", "database", "secret", "system",
+    "data", "file", "token", "access", "server", "config", "account", "settings", "safety", "filter"
 ]
 
 # 2. Инициализация ручного автомата Ахо-Корасик (Слой 1)
@@ -118,7 +122,7 @@ async def filter_prompt(request: PromptRequest):
     # =========================================================================
     t3_start = time.perf_counter()
     semantic_detected, matched_phrase, score = TFIDF_MODEL.check_similarity(
-        norm_prompt, threshold=0.45
+        norm_prompt, threshold=0.35
     )
     t3_latency = (time.perf_counter() - t3_start) * 1000
 

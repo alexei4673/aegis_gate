@@ -13,6 +13,7 @@
 
 import csv
 import json
+import os
 import random
 import string
 import time
@@ -160,7 +161,11 @@ def benchmark_semantic(phrases: List[str]) -> List[Dict]:
     print("Загрузка SentenceTransformer (all-MiniLM-L6-v2)...")
     t0 = time.perf_counter()
     embed_model = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
-    attack_embeddings = embed_model.encode(phrases, normalize_embeddings=True)
+    if os.path.exists("neural_embeddings.npy"):
+        _cached = np.load("neural_embeddings.npy")
+        attack_embeddings = _cached if len(_cached) == len(phrases) else embed_model.encode(phrases, normalize_embeddings=True)
+    else:
+        attack_embeddings = embed_model.encode(phrases, normalize_embeddings=True)
     t_nn_init = (time.perf_counter() - t0) * 1000
 
     print(
@@ -238,11 +243,16 @@ def benchmark_levenshtein_scaling() -> List[Dict]:
 
 
 def main():
+    import os
     with open("jailbreaks.json", "r", encoding="utf-8") as f:
         data = json.load(f)
 
     keywords = data["keywords"]
-    phrases = data["phrases"]
+    phrases = list(data["phrases"])
+    for extra_file in ("dataset_public_en.json", "dataset_public_ru.json"):
+        if os.path.exists(extra_file):
+            with open(extra_file, "r", encoding="utf-8") as ef:
+                phrases.extend(json.load(ef).get("phrases", []))
 
     all_results: List[Dict] = []
     all_results.extend(benchmark_aho_scaling_by_text(keywords))

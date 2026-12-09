@@ -1,20 +1,20 @@
 experiment,param_label,manual_python_ms,reference_ms,ratio
-Aho-Corasick T(N),N=100,0.0477,0.0042,11.37
-Aho-Corasick T(N),N=1000,0.4157,0.0276,15.07
-Aho-Corasick T(N),N=5000,2.7292,0.1809,15.09
-Aho-Corasick T(N),N=10000,5.6307,0.3276,17.19
-Aho-Corasick T(N),N=25000,11.6145,1.0474,11.09
-Aho-Corasick T(N),N=50000,26.4835,1.6277,16.27
-Aho-Corasick T(M),M=10,1.9227,0.414,-
-Aho-Corasick T(M),M=50,2.4783,2.827,-
-Aho-Corasick T(M),M=100,2.8742,8.243,-
-Aho-Corasick T(M),M=500,3.4548,33.647,-
-Aho-Corasick T(M),M=1000,3.4369,324.638,-
-TF-IDF vs MiniLM,len=49,0.0524,45.7978,874.1
-TF-IDF vs MiniLM,len=39,0.0216,43.4372,2014.34
-TF-IDF vs MiniLM,len=50,0.047,102.6699,2184.65
-Levenshtein O(N*M),5x5,0.0356,25,-
-Levenshtein O(N*M),15x15,0.2358,225,-
-Levenshtein O(N*M),30x30,0.8715,900,-
-Levenshtein O(N*M),60x60,3.4825,3600,-
-Levenshtein O(N*M),120x120,15.7708,14400,-
+Aho-Corasick T(N),N=100,0.0408,0.0061,6.68
+Aho-Corasick T(N),N=1000,0.4198,0.0336,12.49
+Aho-Corasick T(N),N=5000,2.0968,0.1601,13.1
+Aho-Corasick T(N),N=10000,4.2199,0.3165,13.34
+Aho-Corasick T(N),N=25000,10.3407,0.8247,12.54
+Aho-Corasick T(N),N=50000,20.2207,1.5353,13.17
+Aho-Corasick T(M),M=10,1.666,0.578,-
+Aho-Corasick T(M),M=50,2.2081,1.852,-
+Aho-Corasick T(M),M=100,2.3264,5.006,-
+Aho-Corasick T(M),M=500,2.5473,23.271,-
+Aho-Corasick T(M),M=1000,2.6632,57.707,-
+TF-IDF vs MiniLM,len=49,13.2243,42.3215,3.2
+TF-IDF vs MiniLM,len=39,7.8137,34.8567,4.46
+TF-IDF vs MiniLM,len=50,12.3027,79.8052,6.49
+Levenshtein O(N*M),5x5,0.0345,25,-
+Levenshtein O(N*M),15x15,0.207,225,-
+Levenshtein O(N*M),30x30,0.8706,900,-
+Levenshtein O(N*M),60x60,3.1709,3600,-
+Levenshtein O(N*M),120x120,13.3197,14400,-

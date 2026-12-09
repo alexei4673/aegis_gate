@@ -20,12 +20,20 @@ app = FastAPI(
     description="Защитный шлюз для AI-агентов на базе ручных алгоритмов: Нормализация, Ахо-Корасик, Левенштейн, TF-IDF + Cosine"
 )
 
-# 1. Загрузка базы атак
+# 1. Загрузка базы атак и дополнительных публичных датасетов (RU / EN)
+import os
+
 with open("jailbreaks.json", "r", encoding="utf-8") as f:
     jailbreak_data = json.load(f)
 
 KEYWORDS = jailbreak_data["keywords"]
-PHRASES = jailbreak_data["phrases"]
+PHRASES = list(jailbreak_data["phrases"])
+
+for extra_file in ("dataset_public_en.json", "dataset_public_ru.json"):
+    if os.path.exists(extra_file):
+        with open(extra_file, "r", encoding="utf-8") as ef:
+            extra_data = json.load(ef)
+            PHRASES.extend(extra_data.get("phrases", []))
 
 # Компактные списки корней для пословного нечёткого сопоставления [действие + объект]
 ACTION_ROOTS = [

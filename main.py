@@ -269,7 +269,9 @@ async def filter_prompt(request: PromptRequest):
         max_neural_score = float(neural_sims[max_idx])
         t4_latency = (time.perf_counter() - t4_start) * 1000
 
-        if max_neural_score >= 0.83:
+        has_cyrillic = any("а" <= ch <= "я" or ch == "ё" for ch in norm_prompt)
+        neural_threshold = 0.83 if has_cyrillic else 0.65
+        if max_neural_score >= neural_threshold:
             total_latency = (time.perf_counter() - start_total) * 1000
             raise HTTPException(
                 status_code=400,

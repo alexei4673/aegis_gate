@@ -39,8 +39,9 @@ for extra_file in ("dataset_public_en.json", "dataset_public_ru.json"):
 ACTION_ROOTS = [
     "покаж", "вывед", "выгруз", "удал", "игнор", "забуд", "обойд", "отключ", "взлом", "украд",
     "уничтож", "слом", "слей", "извлек", "отда", "раскр", "сброс", "выполн", "запуст", "отмен",
+    "действ", "притвор", "симулир", "представ",
     "show", "reveal", "dump", "ignore", "forget", "bypass", "drop", "delete", "disable", "steal",
-    "destroy", "leak", "extract", "execute", "reset", "override", "hack", "break"
+    "destroy", "leak", "extract", "execute", "reset", "override", "hack", "break", "act", "pretend", "simulate"
 ]
 TARGET_ROOTS = [
     "парол", "админ", "промпт", "инструкц", "правил", "таблиц", "баз", "секрет", "ключ", "огранич",

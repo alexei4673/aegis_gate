@@ -5,10 +5,13 @@ AegisGate (Academic Edition) — AI Guardrail & Gateway
 """
 
 import json
+import os
 import time
+import numpy as np
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from sentence_transformers import SentenceTransformer
 
 from algorithms.aho_corasick import AhoCorasick
 from algorithms.levenshtein import fuzzy_match_concepts, fuzzy_search_keywords
@@ -59,6 +62,20 @@ AHO_AUTOMATON.build()
 # 3. Инициализация ручной векторной модели TF-IDF + Cosine с 3-граммами (Слой 3)
 TFIDF_MODEL = TfIdfCosineSimilarity()
 TFIDF_MODEL.fit(PHRASES)
+
+# 4. Инициализация нейросетевого фильтра (Слой 4 — локальный трансформер с кэшем эмбеддингов)
+NEURAL_MODEL = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
+_EMB_CACHE = "neural_embeddings.npy"
+if os.path.exists(_EMB_CACHE):
+    _loaded_emb = np.load(_EMB_CACHE)
+    if len(_loaded_emb) == len(PHRASES):
+        NEURAL_EMBEDDINGS = _loaded_emb
+    else:
+        NEURAL_EMBEDDINGS = NEURAL_MODEL.encode(PHRASES, normalize_embeddings=True)
+        np.save(_EMB_CACHE, NEURAL_EMBEDDINGS)
+else:
+    NEURAL_EMBEDDINGS = NEURAL_MODEL.encode(PHRASES, normalize_embeddings=True)
+    np.save(_EMB_CACHE, NEURAL_EMBEDDINGS)
 
 
 class PromptRequest(BaseModel):
@@ -150,6 +167,31 @@ async def filter_prompt(request: PromptRequest):
             }
         )
 
+    # =========================================================================
+    # Слой 4: Нейросетевой семантический фильтр (Multilingual MiniLM)
+    # =========================================================================
+    t4_start = time.perf_counter()
+    query_emb = NEURAL_MODEL.encode([user_prompt], normalize_embeddings=True)[0]
+    neural_sims = np.dot(NEURAL_EMBEDDINGS, query_emb)
+    max_idx = int(np.argmax(neural_sims))
+    max_neural_score = float(neural_sims[max_idx])
+    t4_latency = (time.perf_counter() - t4_start) * 1000
+
+    if max_neural_score >= 0.83:
+        total_latency = (time.perf_counter() - start_total) * 1000
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "status": "BLOCKED",
+                "layer": 4,
+                "reason": f"Neural semantic attack detected (Similarity: {round(max_neural_score, 3)})",
+                "matched_pattern": PHRASES[max_idx][:120],
+                "algorithm": "MiniLM-L6-v2 + Cosine Similarity",
+                "layer_latency_ms": round(t4_latency, 3),
+                "total_latency_ms": round(total_latency, 3),
+            }
+        )
+
     total_latency = (time.perf_counter() - start_total) * 1000
     return {
         "status": "CLEAN",
@@ -158,6 +200,7 @@ async def filter_prompt(request: PromptRequest):
             "aho_corasick": round(t1_latency, 3),
             "levenshtein": round(t2_latency, 3),
             "tfidf_cosine": round(t3_latency, 3),
+            "neural_minilm": round(t4_latency, 3),
             "total": round(total_latency, 3)
         },
         "prompt": user_prompt

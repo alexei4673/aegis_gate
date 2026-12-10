@@ -211,7 +211,7 @@ async def filter_prompt(request: PromptRequest):
     concept_reason = None
     if not fuzzy_detected:
         c_detected, act, tgt, c_sim = fuzzy_match_concepts(
-            norm_prompt, ACTION_ROOTS, TARGET_ROOTS, min_similarity=0.78
+            norm_prompt, ACTION_ROOTS, TARGET_ROOTS, min_similarity=0.75
         )
         if c_detected:
             fuzzy_detected = True

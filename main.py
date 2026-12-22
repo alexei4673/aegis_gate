@@ -13,7 +13,6 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
-from sentence_transformers import SentenceTransformer
 
 from algorithms.aho_corasick import AhoCorasick
 from algorithms.levenshtein import fuzzy_match_concepts, fuzzy_search_keywords
@@ -73,6 +72,7 @@ NEURAL_READY = False
 
 def _load_neural_layer():
     global NEURAL_MODEL, NEURAL_EMBEDDINGS, NEURAL_READY
+    from sentence_transformers import SentenceTransformer
     model = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
     emb_cache = "neural_embeddings.npy"
     if os.path.exists(emb_cache):
@@ -302,4 +302,4 @@ async def filter_prompt(request: PromptRequest):
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)
+    uvicorn.run(app, host="127.0.0.1", port=8000, reload=False)
